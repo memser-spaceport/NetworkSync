@@ -4,6 +4,8 @@ import { TwitterUser } from "../src/twitter/fetchFollowings";
 describe('fetchTwitterUserInfo', () => {
     beforeEach(() => {
         jest.resetAllMocks();
+        delete process.env.TWITTER_COMPAT_ORIGIN;
+        delete process.env.TWITTER_COMPAT_TOKEN;
         process.env.TWITTER_API_TOKEN = 'test-token';
     });
 
@@ -24,6 +26,7 @@ describe('fetchTwitterUserInfo', () => {
             'https://api.twitterapi.io/twitter/user/info?userName=user1',
             {
                 method: 'GET',
+                redirect: 'error',
                 headers: { 'x-api-key': 'test-token' },
             }
         );
@@ -107,4 +110,11 @@ describe('fetchTwitterUserInfo', () => {
 
         await expect(fetchTwitterUserInfo('user1')).rejects.toThrow('Network Error');
     });
+});
+it('does not forward the legacy token when only a host is configured', async () => {
+    process.env.TWITTER_COMPAT_ORIGIN = 'https://data.example';
+    delete process.env.TWITTER_COMPAT_TOKEN;
+    global.fetch = jest.fn();
+    await expect(fetchTwitterUserInfo('alice')).rejects.toThrow(/together/);
+    expect(global.fetch).not.toHaveBeenCalled();
 });

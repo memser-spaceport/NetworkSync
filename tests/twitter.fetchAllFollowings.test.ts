@@ -76,3 +76,10 @@ describe('fetchAllFollowings', () => {
         expect(mockFetch).toHaveBeenCalledWith('testUser', undefined);
     });
 });
+it('rejects a repeated cursor before issuing a third billable request', async () => {
+    mockFetch.mockReset().mockResolvedValue({
+        followings: [], has_next_page: true, next_cursor: 'same', status: 'success', msg: 'OK', code: 200,
+    });
+    await expect(fetchAllFollowings('alice')).rejects.toThrow(/repeated cursor/);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+});

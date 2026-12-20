@@ -1,5 +1,6 @@
 import logger from '../logger';
 import dotenv from 'dotenv';
+import { twitterRequest } from './twitterRequest';
 dotenv.config();
 
 export interface TwitterUser {
@@ -21,18 +22,10 @@ export interface FollowingsResponse {
 export async function fetchFollowings(userName: string, cursor?: string): Promise<FollowingsResponse> {
     logger.info(`Starting to fetch followings for user "${userName}"${cursor ? ` with cursor: ${cursor}` : ''}`);
     
-    let url = `https://api.twitterapi.io/twitter/user/followings?pageSize=200&userName=${userName}`;
-    if (cursor) url += `&cursor=${cursor}`;
-
-    logger.info(`Making API request to: ${url}`);
-
     try {
-        const response = await fetch (url, {
-            method: 'GET',
-            headers: {
-                'x-api-key': process.env.TWITTER_API_TOKEN || '',
-            },
-        });
+        const params = new URLSearchParams({ pageSize: '200', userName });
+        if (cursor) params.set('cursor', cursor);
+        const response = await twitterRequest('followings', params);
 
         if (!response.ok) {
             logger.warn(`API request failed with status ${response.status}: ${response.statusText}`);
@@ -46,10 +39,10 @@ export async function fetchFollowings(userName: string, cursor?: string): Promis
             logger.warn(`API returned non-success status: ${json.status}, message: ${json.msg}`);
         }
         
-        logger.info(`Received ${json.followings?.length || 0} followings from TwitterAPI.io for user "${userName}"`);
+        logger.info(`Received ${json.followings?.length || 0} followings from the API for user "${userName}"`);
 
-        if (!json.followings || !Array.isArray(json.followings)) {
-            logger.warn(`Invalid or missing followings data in API response for user "${userName}"`);
+        if (!Array.isArray(json.followings) || typeof json.has_next_page !== 'boolean') {
+            throw new Error('Invalid followings response');
         }
 
         const mappedFollowers: TwitterUser[] = (json.followings || []).map((user: any) => {

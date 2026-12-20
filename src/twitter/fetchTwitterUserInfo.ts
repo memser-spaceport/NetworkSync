@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { twitterRequest } from './twitterRequest';
 import { TwitterUser } from './fetchFollowings';
 import logger from '../logger';
 
@@ -10,16 +11,8 @@ dotenv.config();
 export async function fetchTwitterUserInfo(userName: string): Promise<TwitterUser | null> {
     logger.info(`Starting to fetch user info for: "${userName}"`);
 
-    const url = `https://api.twitterapi.io/twitter/user/info?userName=${userName}`;
-    logger.info(`Making request to: ${url}`);
-
     try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'x-api-key': process.env.TWITTER_API_TOKEN || '',
-            },
-        });
+        const response = await twitterRequest('info', new URLSearchParams({ userName }));
 
         if (!response.ok) {
             logger.error(`Failed to fetch user info for "${userName}": HTTP ${response.status}. API request failed.`);
