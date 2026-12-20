@@ -3,6 +3,8 @@ import { fetchFollowings } from "../src/twitter/fetchFollowings";
 describe('fetchFollowings', () => {
     beforeEach(() => {
         jest.resetAllMocks();
+        delete process.env.TWITTER_COMPAT_ORIGIN;
+        delete process.env.TWITTER_COMPAT_TOKEN;
         process.env.TWITTER_API_TOKEN = 'test-token';
     });
 
@@ -32,6 +34,7 @@ describe('fetchFollowings', () => {
             'https://api.twitterapi.io/twitter/user/followings?pageSize=200&userName=testUser',
             {
                 method: 'GET',
+                redirect: 'error',
                 headers: { 'x-api-key': 'test-token'},
             }
         );
@@ -86,4 +89,27 @@ describe('fetchFollowings', () => {
             code: -1,
         })
     })
+});
+it('keeps the compatible token paired with its origin and escapes opaque cursors', async () => {
+    process.env.TWITTER_COMPAT_ORIGIN = 'https://data.example';
+    process.env.TWITTER_COMPAT_TOKEN = 'new';
+    global.fetch = jest.fn().mockResolvedValue({
+        ok: true, json: async () => ({ status: 'success', followings: [], has_next_page: false }),
+    });
+    const result = await fetchFollowings('alice', 'a&b+/=');
+    expect(result.status).toBe('success');
+    expect(global.fetch).toHaveBeenCalledWith(
+        'https://data.example/twitter/user/followings?pageSize=200&userName=alice&cursor=a%26b%2B%2F%3D',
+        expect.objectContaining({ headers: { 'x-api-key': 'new' }, redirect: 'error' }),
+    );
+});
+
+it('does not present a malformed response as a completed sync', async () => {
+    process.env.TWITTER_COMPAT_ORIGIN = 'https://data.example';
+    process.env.TWITTER_COMPAT_TOKEN = 'new';
+    global.fetch = jest.fn().mockResolvedValue({
+        ok: true, json: async () => ({ status: 'success', followings: [] }),
+    });
+    const result = await fetchFollowings('alice');
+    expect(result.status).toBe('error');
 });

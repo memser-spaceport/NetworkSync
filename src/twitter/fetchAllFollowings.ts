@@ -8,6 +8,7 @@ export async function fetchAllFollowings(userName: string): Promise<TwitterUser[
     let allFollowings: TwitterUser[] = [];
     let cursor: string | undefined = undefined;
     let page = 1;
+    const seen = new Set<string>();
 
     while (true) {
         logger.info(`Fetching page ${page} for user "${userName}"...`);
@@ -27,7 +28,7 @@ export async function fetchAllFollowings(userName: string): Promise<TwitterUser[
 
         allFollowings = allFollowings.concat(response.followings);
         
-        if (!response.has_next_page || !response.next_cursor) {
+        if (!response.has_next_page) {
             logger.info(`Reached end of followings for user "${userName}" at page ${page}`);
             break;
         }
@@ -36,6 +37,10 @@ export async function fetchAllFollowings(userName: string): Promise<TwitterUser[
             logger.warn(`User "${userName}" has many followings - currently on page ${page}. Total so far: ${allFollowings.length}`);
         }
 
+        if (!response.next_cursor || seen.has(response.next_cursor)) {
+            throw new Error('Missing or repeated cursor in followings response');
+        }
+        seen.add(response.next_cursor);
         cursor = response.next_cursor;
         page++;
     }

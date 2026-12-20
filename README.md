@@ -3,7 +3,7 @@
 Network Sync project is part of PLDG (Protocol Labs Dev Guild), where I'm collaborating with LabOS to analyze social connections by identifying mutual Twitter followings between users.
 
 ## What it does?
-- Fetches a X user's following using TwitterAPI.io
+- Fetches the accounts an X user follows
 - Store those relationships in a Neo4j graph database
 - Allows querying for mutual followings between any two users
 
@@ -32,6 +32,22 @@ npm install
 cp .env.example .env
 # Then fill in your .env file with the appropriate values
 ```
+
+### X data source
+
+TwitterAPI.io has retired its endpoints (HTTP 410). To use a compatible
+service, set both server-side variables in `.env` and restart. For example:
+
+```dotenv
+TWITTER_COMPAT_ORIGIN=https://api.blipbird.com
+TWITTER_COMPAT_TOKEN=replace_with_a_matching_key
+```
+
+Removing both restores the legacy `TWITTER_API_TOKEN` configuration.
+Use only a trusted HTTPS origin serving user info and followings. A sync
+can bill a profile lookup and **all** pages of followings. Providers can
+ignore the requested page size. An invalid cursor stops the sync instead
+of treating an incomplete graph as a complete one.
 
 ## Backend CLI Usage
 
